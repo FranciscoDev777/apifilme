@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>HBO SENAI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo"> HBO SENAI </div>
+        <div class="actions">
+            <button onclick="window.location.href='favoritos.html'"
+                style="background:#a855f7; color:white; padding:10px 20px; border-radius:8px; cursor:pointer; border:none; font-weight:bold;">
+                Meu Portfólio
+            </button>
+        </div>
+    </header>
+
+    <div class="background"></div>
+
+    <section class="hero">
+        <h1>HBO SENAI</h1>
+
+        <div class="movies-bg">
+            <img src="https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/4n7x2RzJk0lZr3xgXcX4Jt9V7sL.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/5weKu49pzJCt06OPpjvT80efnQj.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/xLal6fXNtiJN6Zw6qk21xAtdOeN.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/vDkct38sSFSWJIATlfJw0l3QOIR.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/7X7l9Fjc32zF6f4hG7F6L0U8r3N.jpg">
+            <img src="https://image.tmdb.org/t/p/w500/6iUNJZymJBMXXriQyFZfLAKnjO6.jpg">
+        </div>
+
+        <div class="busca">
+            <input type="text" id="campoBusca" placeholder="Buscar filme...">
+            <button onclick="buscarFilme()">Buscar</button>
+        </div>
+
+        <div id="listaResultados" class="lista-filmes"></div>
+
+    </section>
+
+    <script>
+        /**
+         * [GET] Busca filmes na API OMDB através do servidor Node.js
+         */
+        async function buscarFilme() {
+            const campo = document.getElementById("campoBusca");
+            const filmeInput = campo.value;
+            const container = document.getElementById("listaResultados");
+
+            if (!filmeInput) {
+                alert("Por favor, digite o nome de um filme.");
+                return;
+            }
+
+            container.innerHTML = "<p style='color: white;'>Buscando...</p>";
+
+            try {
+                // Requisição GET para o nosso servidor
+                const resposta = await fetch(`http://localhost:3000/buscar/${filmeInput}`);
+                const dados = await resposta.json();
+
+                if (dados.Response === "False") {
+                    container.innerHTML = `<p style="color: red;">Filme não encontrado!</p>`;
+                } else {
+                    container.innerHTML = ""; // Limpa o aviso de "Buscando..."
+
+                    dados.Search.forEach(item => {
+                        const movieDiv = document.createElement("div");
+                        movieDiv.className = "movie-item";
+
+                        movieDiv.innerHTML = `
+                            <img src="${item.Poster !== 'N/A' ? item.Poster : 'https://via.placeholder.com/150'}" alt="${item.Title}">
+                            <h3>${item.Title}</h3>
+                            <p>${item.Year}</p>
+                            <button onclick="adicionarFavorito('${item.Title.replace(/'/g, "\\'")}', '${item.Poster}')" 
+                                    style="background: #eab308; color: black; margin-top: 10px; cursor:pointer; border-radius: 5px; border:none; padding: 8px; font-weight:bold; width: 100%;">
+                                ⭐ Favoritar
+                            </button>
+                        `;
+                        container.appendChild(movieDiv);
+                    });
+                }
+            } catch (error) {
+                console.error("Erro ao buscar:", error);
+                container.innerHTML = "<p style='color: red;'>Erro ao conectar com o servidor.</p>";
+            }
+        }
+
+        /**
+         * [POST] Envia os dados do filme para serem salvos no servidor
+         */
+        async function adicionarFavorito(titulo, poster) {
+            try {
+                // Requisição POST enviando os dados no corpo (body)
+                const resposta = await fetch("http://localhost:3000/favoritos", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ titulo, poster })
+                });
+
+                if (resposta.ok) {
+                    alert(`"${titulo}" adicionado ao seu portfólio!`);
+                } else {
+                    const erro = await resposta.json();
+                    alert("Erro: " + (erro.erro || "Não foi possível salvar o filme."));
+                }
+            } catch (error) {
+                console.error("Erro na requisição POST:", error);
+                alert("Servidor offline! Ligue o server.js para salvar favoritos.");
+            }
+        }
+
+        // Permite apertar "Enter" para buscar
+        document.getElementById("campoBusca").addEventListener("keypress", function (e) {
+            if (e.key === "Enter") {
+                buscarFilme();
+            }
+        });
+    </script>
+
+</body>
+
+</html>
